@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "description": "Curated demo knowledge base used to ground Embrace companion responses (RAG-lite retrieval). General, non-clinical coping ideas only.",
+    "status": "DEMO CONTENT - to be reviewed by autism specialists, educators and caregivers before any pilot.",
+    "arabic_status": "Draft Arabic translation - needs native-speaker and cultural review.",
+    "source_note": "Themes informed by the team's background note 'Mental and Psychological Challenges Experienced by Autistic Children' (general educational document, no clinical claims)."
+  },
+  "entries": [
+    {
+      "id": "kb-breathing",
+      "tags": ["overwhelmed", "angry", "scared", "worried"],
+      "keywords": ["breathe", "panic", "fast", "heart", "تنفس", "قلبي"],
+      "tip": {
+        "en": "Slow breathing can help your body feel calmer. Breathe in while I count to 4, then breathe out slowly.",
+        "ar": "التنفس ببطء يساعد جسمك على الهدوء. خذ نفسًا وأنا أعدّ إلى ٤، ثم أخرجه ببطء."
+      },
+      "action": "calm"
+    },
+    {
+      "id": "kb-sensory-quiet",
+      "tags": ["overwhelmed"],
+      "keywords": ["loud", "noise", "noisy", "bright", "crowd", "too much", "صوت", "ضجيج", "مزعج", "زحمة"],
+      "tip": {
+        "en": "When things feel too loud or too bright, it is okay to find a quieter spot, cover your ears, or ask an adult for a break.",
+        "ar": "عندما يكون المكان مزعجًا أو مضيئًا جدًا، لا بأس أن تذهب إلى مكان أهدأ، أو تغطي أذنيك، أو تطلب استراحة من شخص كبير."
+      },
+      "action": "calm"
+    },
+    {
+      "id": "kb-name-feeling",
+      "tags": ["confused", "sad", "angry", "worried", "scared"],
+      "keywords": ["don't know", "dont know", "confused", "weird", "لا أعرف", "محتار"],
+      "tip": {
+        "en": "Feelings can be hard to name. You can point to a color or a face. Every feeling is allowed.",
+        "ar": "قد يكون من الصعب تسمية المشاعر. يمكنك أن تختار لونًا أو وجهًا. كل المشاعر مسموحة."
+      },
+      "action": "talk"
+    },
+    {
+      "id": "kb-left-out",
+      "tags": ["lonely", "sad"],
+      "keywords": ["alone", "left out", "nobody", "no friends", "play", "game", "وحيد", "لوحدي", "لا أحد", "يلعب", "لعبة"],
+      "tip": {
+        "en": "Wanting to play with others is a good feeling. We can practice a simple way to ask to join a game.",
+        "ar": "أن ترغب في اللعب مع الآخرين شعور جميل. يمكننا أن نتدرب على طريقة بسيطة لطلب المشاركة في اللعب."
+      },
+      "action": "story:join-game"
+    },
+    {
+      "id": "kb-change",
+      "tags": ["worried", "scared", "confused"],
+      "keywords": ["change", "different", "new", "plan", "تغيير", "جديد", "خطة"],
+      "tip": {
+        "en": "Changes can feel scary. It can help to know what will happen next. A short story can help you get ready.",
+        "ar": "التغيير قد يكون مخيفًا. يساعدك أن تعرف ماذا سيحدث بعد ذلك. قصة قصيرة يمكن أن تساعدك على الاستعداد."
+      },
+      "action": "story:plans-change"
+    },
+    {
+      "id": "kb-angry-safe",
+      "tags": ["angry"],
+      "keywords": ["angry", "mad", "hate", "unfair", "غاضب", "زعلان", "ظلم"],
+      "tip": {
+        "en": "Anger is a strong feeling. You can squeeze your hands, push against a wall, or take a break until it gets smaller.",
+        "ar": "الغضب شعور قوي. يمكنك أن تضغط على يديك، أو تدفع الحائط، أو تأخذ استراحة حتى يصغر الشعور."
+      },
+      "action": "calm"
+    },
+    {
+      "id": "kb-happy-share",
+      "tags": ["happy", "calm"],
+      "keywords": ["happy", "fun", "good", "great", "سعيد", "فرحان", "جميل"],
+      "tip": {
+        "en": "That is lovely. Noticing good moments helps you remember what makes you feel good.",
+        "ar": "هذا رائع. ملاحظة اللحظات الجميلة تساعدك على تذكّر ما يجعلك تشعر بالراحة."
+      },
+      "action": "talk"
+    },
+    {
+      "id": "kb-trusted-adult",
+      "tags": ["scared", "sad", "lonely"],
+      "keywords": ["mean", "unkind", "bully", "hit", "hurt", "push", "tease", "laugh at", "ضرب", "يتنمر", "تنمر", "يضحكون", "آذاني"],
+      "tip": {
+        "en": "If someone is unkind or hurts you, it is not your fault. A trusted adult like a parent or teacher can help.",
+        "ar": "إذا كان أحد غير لطيف معك أو آذاك، فهذا ليس خطأك. يمكن لشخص كبير تثق به مثل أمك أو أبيك أو معلمك أن يساعدك."
+      },
+      "action": "help"
+    },
+    {
+      "id": "kb-masking-rest",
+      "tags": ["sad", "overwhelmed", "lonely"],
+      "keywords": ["tired", "pretend", "fit in", "different", "متعب", "تعبان", "مختلف"],
+      "tip": {
+        "en": "Trying hard all day can make you tired. It is okay to rest and be yourself.",
+        "ar": "المحاولة طوال اليوم قد تجعلك متعبًا. لا بأس أن ترتاح وأن تكون على طبيعتك."
+      },
+      "action": "calm"
+    }
+  ]
+}
