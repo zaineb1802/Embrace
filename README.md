@@ -23,7 +23,7 @@ Embrace is an AI-powered emotional support companion prototype for autistic chil
 The existing React + Vite frontend in `frontend` was reworked as a mobile-first app (375 × 812 reference) instead of starting a new Expo app.
 
 - Seven screens: welcome with the character, emotion selector with large shape cards, companion chat, calm breathing, social-story practice, trusted-adult safety screen, settings (sound, read aloud, reduced motion, low stimulation, bigger text, Arabic/RTL).
-- Character poses: `frontend/public/mascot/*.webp`, cropped from `../3D shape.jpg`.
+- Character poses: `frontend/public/mascot/*.png`, cropped from `../3D shape.jpg`.
 - Design tokens: `../design/figma-tokens.json` → generated `frontend/src/tokens.css`. Notes and missing inputs: `../design/figma-notes.md`.
 - Figma: not synced yet (no file key was provided). Old interface colours are preserved in the tokens.
 - Screenshots at 375 × 812 (emulated in Chromium, not tested on a real phone): `../design/screenshots-mobile/`.

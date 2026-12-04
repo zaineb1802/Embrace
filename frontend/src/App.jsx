@@ -148,6 +148,11 @@ export default function App() {
 
   return (
     <div className={cls}>
+      <div className="bg-clouds" aria-hidden="true">
+        <span className="cloud c1" />
+        <span className="cloud c2" />
+        <span className="cloud c3" />
+      </div>
       <a className="skip" href="#main">
         {t.skip}
       </a>
@@ -204,13 +209,15 @@ export default function App() {
           {nav.map((n) => (
             <button
               key={n.id}
-              className={`tab ${activeNav === n.id ? 'on' : ''}`}
+              className={`tab tab-${n.id} ${activeNav === n.id ? 'on' : ''}`}
               aria-current={activeNav === n.id ? 'page' : undefined}
               onClick={() => go(n.id)}
               data-testid={`nav-${n.id}`}
             >
-              <Icon name={n.icon} />
-              <span>{n.label}</span>
+              <span className="tab-icon" aria-hidden="true">
+                <Icon name={n.icon} />
+              </span>
+              <span className="tab-label">{n.label}</span>
             </button>
           ))}
         </nav>
@@ -220,7 +227,17 @@ export default function App() {
 }
 
 // ---------- 1. Welcome ----------
-function Welcome({ t, go, headingRef }) {
+function Welcome({ t, go, headingRef, say, sound }) {
+  const [promptIdx, setPromptIdx] = useState(-1);
+  const [greeted, setGreeted] = useState(false);
+
+  const handleBuddyTap = () => {
+    const nextIdx = (promptIdx + 1) % t.mascotPrompts.length;
+    setPromptIdx(nextIdx);
+    setGreeted(true);
+    if (sound) say(t.mascotPrompts[nextIdx]);
+  };
+
   const tiles = [
     { id: 'calm', icon: 'calm', title: t.calm, sub: t.calmSub, tone: 'blue' },
     { id: 'story', icon: 'story', title: t.story, sub: t.storySub, tone: 'sand' },
@@ -229,12 +246,31 @@ function Welcome({ t, go, headingRef }) {
   return (
     <section aria-labelledby="h-home" className="welcome">
       <div className="greet">
-        <Mascot pose="hello" size="lg" alt={t.mascotHello} className="greet-mascot" />
-        <div className="bubble">
+        <div className="mascot-hero-wrap">
+          <Mascot
+            pose="hello"
+            size="lg"
+            alt={t.mascotHello}
+            className="greet-mascot"
+            floating
+            interactive
+            interactLabel={t.mascotInteract}
+            onInteract={handleBuddyTap}
+          />
+          <span className="mascot-hint" aria-hidden="true">
+            {t.mascotTapHint}
+          </span>
+        </div>
+        <div className={`bubble ${greeted ? 'bubble-pop' : ''}`} key={promptIdx}>
           <h1 id="h-home" ref={headingRef} tabIndex={-1}>
             {t.welcomeTitle}
           </h1>
-          <p>{t.welcomeBody}</p>
+          <p>{promptIdx >= 0 ? t.mascotPrompts[promptIdx] : t.welcomeBody}</p>
+          <div className="bubble-actions">
+            <button className="pill bubble-talk" onClick={() => go('chat')} data-testid="talk-to-buddy">
+              💬 {t.talkToBuddy}
+            </button>
+          </div>
         </div>
       </div>
       <button className="hero-action" onClick={() => go('feelings')} data-testid="tile-feelings">
@@ -269,10 +305,11 @@ function Feelings({ t, lang, onDone, headingRef }) {
   const [sel, setSel] = useState(null);
   const [chips, setChips] = useState([]);
   const toggle = (id) => setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const buddyPose = sel === 'happy' || sel === 'calm' ? 'happy' : sel ? 'gentle' : 'listen';
   return (
     <section aria-labelledby="h-feel">
       <div className="screen-head">
-        <Mascot pose="listen" size="sm" />
+        <Mascot pose={buddyPose} size="sm" floating />
         <h1 id="h-feel" ref={headingRef} tabIndex={-1}>
           {t.pickFeeling}
         </h1>
@@ -462,7 +499,7 @@ function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, o
         })}
         {busy && (
           <li className="msg msg-buddy typing">
-            <Mascot pose="listen" size="avatar" />
+            <Mascot pose="listen" size="avatar" floating />
             <div className="msg-body">{t.typing}</div>
           </li>
         )}
@@ -716,7 +753,7 @@ function Help({ t, headingRef, adultCard, say, sound }) {
   return (
     <section aria-labelledby="h-help" className="help-screen">
       <div className="help-hero">
-        <Mascot pose="gentle" size="md" alt={t.mascotGentle} />
+        <Mascot pose="gentle" size="md" alt={t.mascotGentle} floating />
         <h1 id="h-help" ref={headingRef} tabIndex={-1}>
           {t.helpTitle}
         </h1>

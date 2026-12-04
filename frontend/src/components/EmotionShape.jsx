@@ -85,6 +85,7 @@ const FACES = {
 };
 
 export default function EmotionShape({ id, color, size = 96 }) {
+  const path = SHAPES[id] || SHAPES.lonely;
   return (
     <svg
       className="emotion-shape"
@@ -94,7 +95,9 @@ export default function EmotionShape({ id, color, size = 96 }) {
       aria-hidden="true"
       focusable="false"
     >
-      <path d={SHAPES[id] || SHAPES.lonely} fill={color} className="shape-fill" />
+      <path d={path} fill={color} className="shape-fill" />
+      <path d={path} fill="none" stroke="#ffffff" strokeWidth="3" opacity="0.48" />
+      <ellipse cx="42" cy="28" rx="14" ry="6" fill="#ffffff" opacity="0.38" transform="rotate(-16 42 28)" className="shape-gloss" />
       <g className="face" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
         {FACES[id] || FACES.lonely}
       </g>
