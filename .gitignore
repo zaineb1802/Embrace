@@ -1,0 +1,25 @@
+# Never commit secrets
+.env
+.env.*
+!.env.example
+
+# Python (the backend virtual environment lives in backend/venv or backend/.venv)
+backend/venv/
+backend/.venv/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+test-results/
+playwright-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

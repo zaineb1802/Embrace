@@ -1,33 +1,55 @@
-"""Embrace optional backend (FastAPI).
+"""Embrace backend (FastAPI) - the single AI mode.
 
-The MVP demo runs fully offline in the browser. This backend shows the planned
-server-side pipeline:  safety layer -> retrieval over the curated KB -> LLM
-generation constrained by a child-safe system prompt -> output guard.
+Every companion reply and every social story is written by Gemini, guided by a
+child-safe system prompt and the curated knowledge base, then checked again.
 
-Run:  uvicorn app:app --reload --port 8000   (from mvp/backend)
+Pipeline:  safety layer -> retrieval over the curated KB -> Gemini (with the
+conversation so far) -> output safety check + length guard.
+
+Setup:  copy .env.example to .env (in this folder) and set GEMINI_API_KEY.
+Run:    uvicorn app:app --port 8000   (from mvp/backend)
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+
+try:  # read mvp/backend/.env so the key never has to be typed into the shell
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parent / ".env")
+except ImportError:  # python-dotenv is in requirements.txt; env vars still work without it
+    pass
 
 SHARED = Path(__file__).resolve().parent.parent / "shared"
 KB = json.loads((SHARED / "knowledge-base.json").read_text(encoding="utf-8"))
 LEX = json.loads((SHARED / "safety-lexicon.json").read_text(encoding="utf-8"))
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
+# gemini-2.5-flash answers in about a second; gemini-3.6-flash took 30+ s per reply in testing.
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+# Gemini 3 models "think" before answering; for short, gentle replies a low level is
+# much faster. Set GEMINI_THINKING= (empty) to use the model's default.
+GEMINI_THINKING = os.getenv("GEMINI_THINKING", "low").strip()
+GEMINI_TIMEOUT = float(os.getenv("GEMINI_TIMEOUT", "60"))
 ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",") if o.strip()]
 
-app = FastAPI(title="Embrace API (demo)", version="0.1.0")
+if not GEMINI_API_KEY:
+    raise SystemExit(
+        "\n[Embrace] GEMINI_API_KEY is not set.\n"
+        "Copy mvp/backend/.env.example to mvp/backend/.env and paste your Gemini API key, then start again.\n"
+    )
+
+app = FastAPI(title="Embrace API", version="0.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["POST", "GET"], allow_headers=["Content-Type"])
 
 
@@ -48,7 +70,7 @@ def detect_safety(text: str) -> dict:
     return {"level": "none"}
 
 
-def retrieve(emotion: Optional[str], text: str, k: int = 2) -> list:
+def retrieve(emotion: Optional[str], text: str, k: int = 3) -> list:
     t = normalize(text)
     scored = []
     for e in KB["entries"]:
@@ -72,30 +94,60 @@ def guard(text: str, max_words: int = 60) -> str:
 SYSTEM_PROMPT = """You are Embrace, a gentle companion for autistic children aged about 6-12.
 Rules:
 - Reply in {lang_name} only, in at most 3 short, literal sentences (max 45 words). No idioms or sarcasm.
-- First validate the feeling. Then offer ONE concrete coping idea taken ONLY from the CONTEXT tips.
-- End with one simple question or choice.
+- This is an ongoing conversation. Respond to what the child just said. Never repeat a sentence you already said.
+- Validate the feeling once, at the start of the conversation or when the child names a new feeling.
+- When it helps, offer ONE concrete coping idea taken ONLY from the CONTEXT tips, and do not repeat an idea already given.
+- End with one simple question or choice, unless the child said goodbye or thank you.
+- If the child answers "yes" or "no", follow up on your last question.
 - Never diagnose, never give medical or therapy advice, never claim to replace parents, teachers or professionals.
 - If the child mentions being hurt, bullied, unsafe or very upset, tell them to talk to a trusted adult now.
 - Do not ask for names, addresses, school names or any personal details.
+The feeling card the child picked: {emotion}.
 CONTEXT tips:
 {context}"""
 
 
-def call_gemini(prompt: str, system: str) -> str:
+class GeminiError(Exception):
+    pass
+
+
+def call_gemini(contents: list, system: str, max_tokens: int = 1024, json_mode: bool = False, thinking: Optional[str] = None) -> str:
+    """max_tokens covers the model's thinking as well as the answer, so keep it generous."""
+    thinking = GEMINI_THINKING if thinking is None else thinking
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
-    body = {
-        "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 300},
-    }
+    config = {"temperature": 0.5, "maxOutputTokens": max_tokens}
+    if json_mode:
+        config["responseMimeType"] = "application/json"
+    if thinking:
+        if GEMINI_MODEL.startswith("gemini-2.5"):
+            # 2.5 models use a token budget instead of a level; 0 turns thinking off (fastest).
+            config["thinkingConfig"] = {"thinkingBudget": 0 if thinking in ("off", "minimal", "low") else -1}
+        else:
+            config["thinkingConfig"] = {"thinkingLevel": thinking}
+    body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": config}
     req = urllib.request.Request(
         url,
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY},
     )
-    with urllib.request.urlopen(req, timeout=12) as r:
-        data = json.loads(r.read())
-    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+    try:
+        with urllib.request.urlopen(req, timeout=GEMINI_TIMEOUT) as r:
+            data = json.loads(r.read())
+        parts = data["candidates"][0]["content"]["parts"]
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        if not text:
+            raise KeyError("no text")
+        return text
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="ignore")[:300]
+        if e.code == 400 and thinking and "think" in detail.lower():
+            # This model does not accept the thinking setting: try once without it.
+            return call_gemini(contents, system, max_tokens, json_mode, thinking="")
+        raise GeminiError(f"Gemini returned HTTP {e.code}: {detail}") from e
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise GeminiError(f"Could not reach Gemini within {GEMINI_TIMEOUT:.0f}s: {e}") from e
+    except (KeyError, IndexError, json.JSONDecodeError) as e:
+        raise GeminiError("Gemini returned an empty or blocked answer") from e
 
 
 SAFETY_MSG = {
@@ -109,13 +161,25 @@ SAFETY_MSG = {
     },
 }
 
+SCENARIOS = {
+    "join-game": "joining other children's ball game at break time",
+    "loud-lunch": "the school lunch room is too loud",
+    "plans-change": "a planned activity is suddenly changed or cancelled",
+}
+
 
 # ---------- API ----------
+class Turn(BaseModel):
+    role: Literal["child", "buddy"]
+    text: str = Field(..., max_length=600)
+
+
 class RespondIn(BaseModel):
     emotion: Optional[str] = None
     text: str = Field("", max_length=500)
     chips: List[str] = []
     lang: str = "en"
+    history: List[Turn] = Field(default_factory=list, max_length=40)
 
 
 class StoryIn(BaseModel):
@@ -128,56 +192,88 @@ class StoryIn(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "llm": bool(GEMINI_API_KEY), "model": GEMINI_MODEL if GEMINI_API_KEY else None}
+    return {"ok": True, "model": GEMINI_MODEL}
 
 
 @app.post("/api/respond")
 def respond(inp: RespondIn):
     lang = "ar" if inp.lang == "ar" else "en"
-    full = " ".join([inp.text, *inp.chips])
+    full = " ".join([inp.text, *inp.chips]).strip()
     safety = detect_safety(full)
-    hits = retrieve(inp.emotion, full)
-    sources = [h["id"] for h in hits]
     if safety["level"] != "none":  # safety always wins, no LLM call
-        return {"mode": "server-safety", "safety": safety, "message": SAFETY_MSG[lang][safety["level"]],
-                "adultCard": None, "suggestions": ["help", "calm"], "sources": ["kb-trusted-adult"]}
+        return {"mode": "safety", "safety": safety, "message": SAFETY_MSG[lang][safety["level"]],
+                "suggestions": ["help", "calm"], "sources": ["kb-trusted-adult"]}
 
+    recent = inp.history[-12:]
+    hits = retrieve(inp.emotion, " ".join([full, *(t.text for t in recent if t.role == "child")]))
     tips = "\n".join(f"- [{h['id']}] {h['tip'][lang]}" for h in hits) or "- Every feeling is allowed."
-    if GEMINI_API_KEY:
-        try:
-            system = SYSTEM_PROMPT.format(lang_name="Arabic" if lang == "ar" else "English", context=tips)
-            prompt = f"Feeling selected: {inp.emotion or 'not chosen'}. Child said: {full or '(nothing)'}"
-            text = call_gemini(prompt, system)
-            # second safety pass on the model output
-            if detect_safety(text)["level"] == "urgent":
-                raise ValueError("unsafe model output")
-            return {"mode": "server-llm", "safety": safety, "message": guard(text),
-                    "suggestions": ["calm", "story", "talk"], "sources": sources}
-        except Exception:
-            pass  # fall through to grounded template
-    msg = hits[0]["tip"][lang] if hits else ("Thank you for telling me." if lang == "en" else "شكرًا لأنك أخبرتني.")
-    return {"mode": "server-template", "safety": safety, "message": guard(msg),
-            "suggestions": ["calm", "story", "talk"], "sources": sources}
+    system = SYSTEM_PROMPT.format(
+        lang_name="Arabic" if lang == "ar" else "English", emotion=inp.emotion or "not chosen", context=tips
+    )
+    # Gemini needs the conversation to start with a user turn and alternate roles.
+    contents: list = []
+    for t in recent:
+        role = "user" if t.role == "child" else "model"
+        if not contents and role == "model":
+            continue
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"][0]["text"] += "\n" + t.text
+        else:
+            contents.append({"role": role, "parts": [{"text": t.text}]})
+    latest = full or ("(The child picked a feeling card and has not typed anything yet.)")
+    if contents and contents[-1]["role"] == "user":
+        contents[-1]["parts"][0]["text"] += "\n" + latest
+    else:
+        contents.append({"role": "user", "parts": [{"text": latest}]})
+
+    try:
+        text = call_gemini(contents, system)
+    except GeminiError as e:
+        raise HTTPException(502, str(e))
+    if detect_safety(text)["level"] == "urgent":  # second safety pass on the model output
+        return {"mode": "safety", "safety": {"level": "concern"}, "message": SAFETY_MSG[lang]["concern"],
+                "suggestions": ["help", "calm"], "sources": ["kb-trusted-adult"]}
+
+    low = normalize(text)
+    if any(w in low for w in ("breath", "تنفس")):
+        first = "calm"
+    elif any(w in low for w in ("story", "practi", "قصة", "نتدرب")):
+        first = "story"
+    else:
+        first = "talk"
+    suggestions = list(dict.fromkeys([first, "calm", "story", "talk"]))[:3]
+    return {"mode": "ai", "safety": safety, "message": guard(text), "suggestions": suggestions,
+            "sources": [h["id"] for h in hits]}
 
 
 @app.post("/api/story")
 def story(inp: StoryIn):
-    if not GEMINI_API_KEY:
-        raise HTTPException(503, "No LLM configured; client uses on-device story generator.")
     lang_name = "Arabic" if inp.lang == "ar" else "English"
     system = (
-        f"Write a social story for an autistic child in {lang_name}. Use 5 short, literal, positive sentences, "
-        "first or third person, describing the situation, feelings, a coping step and a polite phrase to use. "
-        "No diagnosis or medical content. Return JSON: {\"title\":str,\"pages\":[str],\"practice\":{\"q\":str,"
-        "\"options\":[{\"text\":str,\"good\":bool,\"fb\":str}]}}"
+        f"Write a social story for an autistic child in {lang_name}. Use 5 or 6 pages, each one short, literal, positive "
+        "sentence, describing the situation, the feeling, a coping step and a polite phrase to use. "
+        "No diagnosis or medical content. Return only JSON: {\"title\":str,\"pages\":[str],\"practice\":{\"q\":str,"
+        "\"options\":[{\"text\":str,\"good\":bool,\"fb\":str}]}} with 3 options and at least one good option."
     )
-    prompt = (f"Scenario: {inp.scenario}. Character name: {inp.name or 'Sam'}. Feeling: {inp.feelingLabel or 'nervous'}. "
-              f"Preferred calming strategy: {inp.strategy}.")
+    prompt = (f"Scenario: {SCENARIOS.get(inp.scenario, inp.scenario)}. Character name: {inp.name or 'Sam'}. "
+              f"Feeling: {inp.feelingLabel or 'nervous'}. Preferred calming strategy: {inp.strategy}.")
     try:
-        raw = call_gemini(prompt, system)
+        raw = call_gemini([{"role": "user", "parts": [{"text": prompt}]}], system, max_tokens=2048, json_mode=True)
         data = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
-        data["pages"] = [guard(p, 30) for p in data["pages"]][:7]
-        data["mode"] = "server-llm"
-        return data
-    except Exception as exc:  # client falls back to on-device generator
-        raise HTTPException(502, f"LLM story generation failed: {type(exc).__name__}")
+        pages = [guard(str(p), 30) for p in data["pages"]][:7]
+        opts = data["practice"]["options"][:4]
+        if len(pages) < 3 or not opts or not any(o.get("good") for o in opts):
+            raise ValueError("incomplete story")
+    except GeminiError as e:
+        raise HTTPException(502, str(e))
+    except (ValueError, KeyError, TypeError) as e:
+        raise HTTPException(502, f"Gemini story was not usable: {e}")
+    return {
+        "mode": "ai",
+        "title": guard(str(data.get("title", "")), 12),
+        "pages": pages,
+        "practice": {
+            "q": guard(str(data["practice"]["q"]), 30),
+            "options": [{"text": guard(str(o["text"]), 15), "good": bool(o.get("good")), "fb": guard(str(o.get("fb", "")), 30)} for o in opts],
+        },
+    }

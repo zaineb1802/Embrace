@@ -1,45 +1,52 @@
-// Optional server mode. If VITE_API_BASE is empty or the server is unreachable,
-// Embrace falls back to the on-device engine so the demo always works offline.
-import kb from '../../../shared/knowledge-base.json';
-import { respond as localRespond, generateStory as localStory } from './engine.js';
+// Single AI mode: every reply and story comes from the Embrace server (Gemini).
+// The app calls /api/* on its own origin; Vite forwards that to the backend
+// (see vite.config.js). Set VITE_API_BASE only if the backend lives elsewhere.
+// Safety is checked on the device first, so a trusted-adult message never waits
+// for the network.
+import { safetyReply, adultCardText } from './engine.js';
 
 const BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
-async function post(path, body) {
+export class ServerError extends Error {}
+
+async function call(path, body, timeoutMs = 75000) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 6000);
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const r = await fetch(BASE + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
       signal: ctrl.signal,
     });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new ServerError(data.detail || (r.status >= 500 ? 'Cannot reach the Embrace server. Is it running on port 8000?' : `Server error ${r.status}`));
+    return data;
+  } catch (e) {
+    if (e instanceof ServerError) throw e;
+    throw new ServerError(e.name === 'AbortError' ? 'The server took too long to answer.' : 'Cannot reach the Embrace server.');
   } finally {
     clearTimeout(t);
   }
 }
 
-export const serverConfigured = Boolean(BASE);
-
-export async function getResponse(input) {
-  const local = localRespond(kb, input);
-  // Safety escalations are always decided on-device first and never wait for the network.
-  if (!BASE || local.safety.level !== 'none') return local;
+/** Is the backend running? Resolves to { ok, model } or { ok: false, error }. */
+export async function checkServer() {
   try {
-    return await post('/api/respond', input);
-  } catch {
-    return local;
+    return await call('/api/health', null, 5000);
+  } catch (e) {
+    return { ok: false, error: e.message };
   }
 }
 
+export async function getResponse(input) {
+  const local = safetyReply(input);
+  if (local) return local;
+  const r = await call('/api/respond', input);
+  if (r.safety?.level && r.safety.level !== 'none' && !r.adultCard) r.adultCard = adultCardText(input.lang);
+  return r;
+}
+
 export async function getStory(input) {
-  if (!BASE) return localStory(input);
-  try {
-    return await post('/api/story', input);
-  } catch {
-    return localStory(input);
-  }
+  return call('/api/story', input);
 }

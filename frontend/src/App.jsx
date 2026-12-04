@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { EMOTIONS, CHIPS, T } from './i18n.js';
-import { getResponse, getStory, serverConfigured } from './engine/api.js';
+import { getResponse, getStory, checkServer } from './engine/api.js';
 import { STORY_IDS } from './engine/engine.js';
+import Mascot from './components/Mascot.jsx';
+import EmotionShape from './components/EmotionShape.jsx';
 
-// ---------- speech helpers (optional, browser-provided) ----------
+// ---------- speech helpers (optional, browser-provided; never autoplay) ----------
 function speak(text, lang) {
   try {
     if (!('speechSynthesis' in window)) return;
@@ -18,41 +20,81 @@ function speak(text, lang) {
     /* TTS is optional */
   }
 }
+const stopSpeech = () => {
+  try {
+    window.speechSynthesis?.cancel();
+  } catch {
+    /* ignore */
+  }
+};
 const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+// Simple line icons (decorative; every button also has a text label).
+const Icon = ({ name }) => {
+  const d = {
+    home: 'M4 11 L12 4 L20 11 M6 10 V20 H18 V10',
+    feel: 'M12 20 C6 16 3 13 3 9 C3 6 5 4 8 4 C10 4 11 5 12 7 C13 5 14 4 16 4 C19 4 21 6 21 9 C21 13 18 16 12 20Z',
+    calm: 'M3 12 C6 8 9 8 12 12 C15 16 18 16 21 12 M3 17 C6 13 9 13 12 17 C15 21 18 21 21 17',
+    help: 'M8 11 V6 A1.5 1.5 0 0 1 11 6 V10 M11 9 V4.5 A1.5 1.5 0 0 1 14 4.5 V10 M14 8 A1.5 1.5 0 0 1 17 8 V14 C17 18 14 21 11 21 C8 21 6 19 5 16 L4 13 A1.5 1.5 0 0 1 7 12 L8 14',
+    gear: 'M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9Z M10.3 3 H13.7 L14.2 5.4 L16.3 6.6 L18.6 5.8 L20.3 8.7 L18.5 10.3 V13.7 L20.3 15.3 L18.6 18.2 L16.3 17.4 L14.2 18.6 L13.7 21 H10.3 L9.8 18.6 L7.7 17.4 L5.4 18.2 L3.7 15.3 L5.5 13.7 V10.3 L3.7 8.7 L5.4 5.8 L7.7 6.6 L9.8 5.4Z',
+    back: 'M15 5 L8 12 L15 19',
+    story: 'M4 5 C7 4 10 4 12 6 C14 4 17 4 20 5 V19 C17 18 14 18 12 20 C10 18 7 18 4 19Z M12 6 V20',
+    speaker: 'M4 9 H8 L13 5 V19 L8 15 H4Z M16 9 C17.5 10.5 17.5 13.5 16 15 M18.5 6.5 C21.5 9.5 21.5 14.5 18.5 17.5',
+    check: 'M5 12 L10 17 L19 7',
+    shield: 'M12 3 L19 6 V11 C19 16 16 19 12 21 C8 19 5 16 5 11 V6Z M9 12 L11 14 L15 10',
+  }[name];
+  return (
+    <svg className="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
 export default function App() {
   const [lang, setLang] = useState('en');
   const [screen, setScreen] = useState('home');
   const [settings, setSettings] = useState({
-    lowStim: false,
-    reduceMotion: prefersReducedMotion(),
-    bigText: false,
+    sound: true,
     autoRead: false,
+    reduceMotion: prefersReducedMotion(),
+    lowStim: false,
+    bigText: false,
   });
-  const [showSettings, setShowSettings] = useState(false);
   const [emotion, setEmotion] = useState(null);
   const [chips, setChips] = useState([]);
   const [adultCard, setAdultCard] = useState(null);
   const [storyHint, setStoryHint] = useState(null);
   const t = T[lang];
+  const rtl = lang === 'ar';
   const headingRef = useRef(null);
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    document.title = lang === 'ar' ? 'Embrace — رفيقك الهادئ' : 'Embrace — your calm companion';
-  }, [lang]);
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    document.title = rtl ? 'Embrace — رفيقك الهادئ' : 'Embrace — your calm companion';
+  }, [lang, rtl]);
 
   // Move focus to the new screen heading for keyboard and screen-reader users.
   useEffect(() => {
     headingRef.current?.focus();
+    window.scrollTo?.(0, 0);
   }, [screen]);
 
+  useEffect(() => {
+    if (!settings.sound) stopSpeech();
+  }, [settings.sound]);
+
+  // Tell the adult running the demo right away if the AI server is not running.
+  const [server, setServer] = useState({ ok: true });
+  useEffect(() => {
+    checkServer().then(setServer);
+  }, []);
+
   const go = useCallback((s) => setScreen(s), []);
-  const say = useCallback((text) => speak(text, lang), [lang]);
+  const say = useCallback((text) => settings.sound && speak(text, lang), [lang, settings.sound]);
 
   const cls = [
     'app',
@@ -63,13 +105,12 @@ export default function App() {
     .filter(Boolean)
     .join(' ');
 
+  const common = { t, lang, headingRef, say, sound: settings.sound };
   const screens = {
-    home: <Home t={t} go={go} headingRef={headingRef} />,
+    home: <Welcome {...common} go={go} />,
     feelings: (
       <Feelings
-        t={t}
-        lang={lang}
-        headingRef={headingRef}
+        {...common}
         onDone={(e, c) => {
           setEmotion(e);
           setChips(c);
@@ -79,13 +120,10 @@ export default function App() {
     ),
     chat: (
       <Chat
-        t={t}
-        lang={lang}
+        {...common}
         emotion={emotion}
         chips={chips}
         settings={settings}
-        say={say}
-        headingRef={headingRef}
         go={go}
         onAdult={(card) => {
           setAdultCard(card);
@@ -94,10 +132,19 @@ export default function App() {
         onStoryHint={setStoryHint}
       />
     ),
-    calm: <Calm t={t} settings={settings} headingRef={headingRef} say={say} />,
-    story: <Story t={t} lang={lang} headingRef={headingRef} say={say} emotion={emotion} hint={storyHint} />,
-    help: <Help t={t} headingRef={headingRef} adultCard={adultCard} say={say} />,
+    calm: <Calm {...common} settings={settings} />,
+    story: <Story {...common} emotion={emotion} hint={storyHint} />,
+    help: <Help {...common} adultCard={adultCard} />,
+    settings: <Settings {...common} settings={settings} setSettings={setSettings} setLang={setLang} />,
   };
+
+  const nav = [
+    { id: 'home', icon: 'home', label: t.navHome },
+    { id: 'feelings', icon: 'feel', label: t.navFeel },
+    { id: 'calm', icon: 'calm', label: t.navCalm },
+    { id: 'help', icon: 'help', label: t.navHelp },
+  ];
+  const activeNav = screen === 'chat' ? 'feelings' : screen;
 
   return (
     <div className={cls}>
@@ -105,113 +152,131 @@ export default function App() {
         {t.skip}
       </a>
       <header className="topbar">
-        <button className="brand" onClick={() => go('home')} aria-label={t.home}>
-          <span aria-hidden="true" className="logo">
-            🤍
+        {screen === 'home' ? (
+          <span className="brand">
+            <Mascot pose="happy" size="xs" />
+            <span>
+              <strong>{t.appName}</strong>
+              <small>{t.tagline}</small>
+            </span>
           </span>
-          <span>
-            <strong>{t.appName}</strong>
-            <small>{t.tagline}</small>
-          </span>
-        </button>
+        ) : (
+          <button className="icon-btn back" onClick={() => go('home')}>
+            <span className={rtl ? 'flip' : ''}>
+              <Icon name="back" />
+            </span>
+            <span>{t.home}</span>
+          </button>
+        )}
         <div className="top-actions">
           <button
             className="pill"
-            onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-            aria-label={lang === 'en' ? 'Switch to Arabic' : 'التبديل إلى الإنجليزية'}
+            onClick={() => setLang(rtl ? 'en' : 'ar')}
+            aria-label={rtl ? 'التبديل إلى الإنجليزية' : 'Switch to Arabic'}
+            lang={rtl ? 'en' : 'ar'}
             data-testid="lang-toggle"
           >
-            🌐 {t.language}
+            {t.language}
           </button>
           <button
-            className="pill"
-            aria-expanded={showSettings}
-            aria-controls="settings-panel"
-            onClick={() => setShowSettings((s) => !s)}
+            className="icon-btn square"
+            onClick={() => go('settings')}
+            aria-label={t.settings}
+            aria-current={screen === 'settings' ? 'page' : undefined}
+            data-testid="open-settings"
           >
-            ⚙️ {t.settings}
+            <Icon name="gear" />
           </button>
         </div>
       </header>
 
-      {showSettings && (
-        <section id="settings-panel" className="settings" aria-label={t.settings}>
-          {['lowStim', 'reduceMotion', 'bigText', 'autoRead'].map((k) => (
-            <label key={k} className="toggle">
-              <input
-                type="checkbox"
-                checked={settings[k]}
-                onChange={(e) => setSettings({ ...settings, [k]: e.target.checked })}
-              />
-              <span>{t[k]}</span>
-            </label>
-          ))}
-          <p className="mode">
-            {serverConfigured ? `🛰️ ${t.modeServer}` : `🔒 ${t.modeOffline}`}
+      <main id="main" className={`screen screen-${screen}`}>
+        {!server.ok && (
+          <p className="notice" role="status" data-testid="server-banner">
+            {t.serverBanner}
           </p>
-        </section>
-      )}
-
-      <main id="main">
-        {screen !== 'home' && (
-          <button className="back" onClick={() => go('home')}>
-            <span aria-hidden="true">{lang === 'ar' ? '→' : '←'}</span> {t.home}
-          </button>
         )}
         {screens[screen]}
       </main>
 
-      <footer className="foot">
-        <p>{t.disclaimer}</p>
-        <p>{t.demoNote}</p>
-      </footer>
+      {screen !== 'chat' && (
+        <nav className="tabbar" aria-label={t.mainNav}>
+          {nav.map((n) => (
+            <button
+              key={n.id}
+              className={`tab ${activeNav === n.id ? 'on' : ''}`}
+              aria-current={activeNav === n.id ? 'page' : undefined}
+              onClick={() => go(n.id)}
+              data-testid={`nav-${n.id}`}
+            >
+              <Icon name={n.icon} />
+              <span>{n.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }
 
-// ---------- Home ----------
-function Home({ t, go, headingRef }) {
+// ---------- 1. Welcome ----------
+function Welcome({ t, go, headingRef }) {
   const tiles = [
-    { id: 'feelings', icon: '😊', title: t.feel, sub: t.feelSub, tone: 'teal' },
-    { id: 'calm', icon: '🫧', title: t.calm, sub: t.calmSub, tone: 'blue' },
-    { id: 'story', icon: '📖', title: t.story, sub: t.storySub, tone: 'sand' },
-    { id: 'help', icon: '🤝', title: t.help, sub: t.helpSub, tone: 'coral' },
+    { id: 'calm', icon: 'calm', title: t.calm, sub: t.calmSub, tone: 'blue' },
+    { id: 'story', icon: 'story', title: t.story, sub: t.storySub, tone: 'sand' },
+    { id: 'help', icon: 'help', title: t.help, sub: t.helpSub, tone: 'coral' },
   ];
   return (
-    <section aria-labelledby="h-home">
-      <div className="hero">
-        <div className="buddy" aria-hidden="true">
-          🫶
+    <section aria-labelledby="h-home" className="welcome">
+      <div className="greet">
+        <Mascot pose="hello" size="lg" alt={t.mascotHello} className="greet-mascot" />
+        <div className="bubble">
+          <h1 id="h-home" ref={headingRef} tabIndex={-1}>
+            {t.welcomeTitle}
+          </h1>
+          <p>{t.welcomeBody}</p>
         </div>
-        <h1 id="h-home" ref={headingRef} tabIndex={-1}>
-          {t.hello}
-        </h1>
       </div>
+      <button className="hero-action" onClick={() => go('feelings')} data-testid="tile-feelings">
+        <span className="hero-shapes" aria-hidden="true">
+          <EmotionShape id="happy" color="var(--emo-happy)" size={44} />
+          <EmotionShape id="calm" color="var(--emo-calm)" size={44} />
+          <EmotionShape id="sad" color="var(--emo-sad)" size={44} />
+        </span>
+        <span className="tile-title">{t.feel}</span>
+        <span className="tile-sub">{t.feelSub}</span>
+      </button>
       <div className="tiles">
         {tiles.map((x) => (
           <button key={x.id} className={`tile ${x.tone}`} onClick={() => go(x.id)} data-testid={`tile-${x.id}`}>
-            <span className="tile-icon" aria-hidden="true">
-              {x.icon}
+            <span className="tile-icon">
+              <Icon name={x.icon} />
             </span>
-            <span className="tile-title">{x.title}</span>
-            <span className="tile-sub">{x.sub}</span>
+            <span className="tile-text">
+              <span className="tile-title">{x.title}</span>
+              <span className="tile-sub">{x.sub}</span>
+            </span>
           </button>
         ))}
       </div>
+      <p className="fine">{t.disclaimer}</p>
     </section>
   );
 }
 
-// ---------- Feelings ----------
+// ---------- 2. Feelings ----------
 function Feelings({ t, lang, onDone, headingRef }) {
   const [sel, setSel] = useState(null);
   const [chips, setChips] = useState([]);
   const toggle = (id) => setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   return (
     <section aria-labelledby="h-feel">
-      <h1 id="h-feel" ref={headingRef} tabIndex={-1}>
-        {t.pickFeeling}
-      </h1>
+      <div className="screen-head">
+        <Mascot pose="listen" size="sm" />
+        <h1 id="h-feel" ref={headingRef} tabIndex={-1}>
+          {t.pickFeeling}
+        </h1>
+      </div>
       <div className="emotions" role="radiogroup" aria-labelledby="h-feel">
         {EMOTIONS.map((e) => (
           <button
@@ -219,17 +284,14 @@ function Feelings({ t, lang, onDone, headingRef }) {
             role="radio"
             aria-checked={sel === e.id}
             className={`emotion ${sel === e.id ? 'selected' : ''}`}
-            style={{ '--card': e.color }}
             onClick={() => setSel(e.id)}
             data-testid={`emotion-${e.id}`}
           >
-            <span className="emo" aria-hidden="true">
-              {e.emoji}
-            </span>
+            <EmotionShape id={e.id} color={`var(--emo-${e.id})`} size={92} />
             <span className="emo-label">{e[lang]}</span>
             {sel === e.id && (
               <span className="check" aria-hidden="true">
-                ✓
+                <Icon name="check" />
               </span>
             )}
           </button>
@@ -251,52 +313,73 @@ function Feelings({ t, lang, onDone, headingRef }) {
               </button>
             ))}
           </div>
-          <button
-            className="primary"
-            onClick={() =>
-              onDone(
-                sel,
-                chips.map((id) => CHIPS.find((c) => c.id === id)[lang])
-              )
-            }
-            data-testid="feel-next"
-          >
-            {t.next} <span aria-hidden="true">{lang === 'ar' ? '←' : '→'}</span>
-          </button>
+          <div className="sticky-action">
+            <button
+              className="primary wide"
+              onClick={() =>
+                onDone(
+                  sel,
+                  chips.map((id) => CHIPS.find((c) => c.id === id)[lang])
+                )
+              }
+              data-testid="feel-next"
+            >
+              {t.next} <span aria-hidden="true">{lang === 'ar' ? '←' : '→'}</span>
+            </button>
+          </div>
         </>
       )}
     </section>
   );
 }
 
-// ---------- Chat ----------
-function Chat({ t, lang, emotion, chips, settings, say, headingRef, go, onAdult, onStoryHint }) {
+// ---------- 3. Companion chat ----------
+function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, onAdult, onStoryHint }) {
   const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const started = useRef(false);
+  const endRef = useRef(null);
   const emo = EMOTIONS.find((e) => e.id === emotion);
 
+  // The conversation so far is sent with each message so the AI remembers it.
+  // It lives only in this screen's memory and is never stored.
+  const history = useRef([]);
+  const lastInput = useRef(null);
   const ask = useCallback(
     async (input, showUser) => {
       if (showUser) setMsgs((m) => [...m, { from: 'you', text: showUser }]);
+      lastInput.current = input;
       setBusy(true);
-      const r = await getResponse({ emotion, lang, ...input });
+      let r;
+      try {
+        r = await getResponse({ emotion, lang, ...input, history: history.current });
+      } catch (err) {
+        r = { error: true, message: t.serverDown, detail: err.message, suggestions: ['calm', 'help'] };
+      }
       setBusy(false);
+      if (!r.error) {
+        const said = [input.text, ...(input.chips || [])].filter(Boolean).join(' · ') || showUser || '';
+        history.current = [...history.current, { role: 'child', text: said || '…' }, { role: 'buddy', text: r.message }].slice(-24);
+      }
       setMsgs((m) => [...m, { from: 'buddy', ...r }]);
       if (r.storyHint) onStoryHint(r.storyHint);
-      if (settings.autoRead) say(r.message);
+      if (!r.error && settings.sound && settings.autoRead) say(r.message);
     },
-    [emotion, lang, settings.autoRead, say, onStoryHint]
+    [emotion, lang, t, settings.sound, settings.autoRead, say, onStoryHint]
   );
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const intro = [emo ? `${emo.emoji} ${emo[lang]}` : null, ...chips].filter(Boolean).join(' · ');
+    const intro = [emo ? emo[lang] : null, ...chips].filter(Boolean).join(' · ');
     ask({ chips }, intro || null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: 'end', behavior: settings.reduceMotion ? 'auto' : 'smooth' });
+  }, [msgs, busy, settings.reduceMotion]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -319,47 +402,72 @@ function Chat({ t, lang, emotion, chips, settings, say, headingRef, go, onAdult,
   const actions = { calm: () => go('calm'), story: () => go('story'), help: () => go('help'), talk: () => document.getElementById('chat-input')?.focus() };
 
   return (
-    <section aria-labelledby="h-chat">
-      <h1 id="h-chat" ref={headingRef} tabIndex={-1} className="sr-heading">
-        {emo ? `${emo.emoji} ${emo[lang]}` : t.feel}
-      </h1>
+    <section aria-labelledby="h-chat" className="chat-screen">
+      <div className="chat-head">
+        {emo ? <EmotionShape id={emo.id} color={`var(--emo-${emo.id})`} size={48} /> : null}
+        <h1 id="h-chat" ref={headingRef} tabIndex={-1} className="sr-heading">
+          {emo ? emo[lang] : t.feel}
+        </h1>
+      </div>
       <ol className="chat" aria-live="polite" aria-relevant="additions">
-        {msgs.map((m, i) => (
-          <li key={i} className={`msg msg-${m.from} ${m.safety?.level && m.safety.level !== 'none' ? 'safety ' + m.safety.level : ''}`}>
-            <span className="who">{m.from === 'you' ? t.you : t.buddy}</span>
-            {m.safety?.level && m.safety.level !== 'none' && (
-              <span className="safety-tag" role="img" aria-label="Safety message">
-                🛟
-              </span>
-            )}
-            <p data-testid={m.from === 'buddy' ? 'buddy-msg' : undefined}>{m.message || m.text}</p>
-            {m.from === 'buddy' && (
-              <div className="msg-actions">
-                <button className="ghost" onClick={() => say(m.message)}>
-                  🔊 {t.readAloud}
-                </button>
-                {m.adultCard && (
-                  <button className="primary danger" onClick={() => onAdult(m.adultCard)} data-testid="show-adult">
-                    🤝 {t.showAdult}
-                  </button>
+        {msgs.map((m, i) => {
+          const safe = m.safety?.level && m.safety.level !== 'none';
+          return (
+            <li key={i} className={`msg msg-${m.from} ${safe ? 'safety ' + m.safety.level : ''}`}>
+              {m.from === 'buddy' && <Mascot pose={safe ? 'gentle' : 'listen'} size="avatar" />}
+              <div className="msg-body">
+                <span className="who">
+                  {m.from === 'you' ? t.you : t.buddy}
+                  {safe && (
+                    <span className="safety-tag">
+                      <Icon name="shield" /> {t.safetyLabel}
+                    </span>
+                  )}
+                </span>
+                <p data-testid={m.from === 'buddy' ? 'buddy-msg' : undefined}>{m.message || m.text}</p>
+                {m.from === 'buddy' && (
+                  <div className="msg-actions">
+                    {m.adultCard && (
+                      <button className="primary danger" onClick={() => onAdult(m.adultCard)} data-testid="show-adult">
+                        <Icon name="help" /> {t.showAdult}
+                      </button>
+                    )}
+                    {m.error && (
+                      <button className="primary" onClick={() => ask(lastInput.current, null)} data-testid="retry">
+                        {t.tryAgain}
+                      </button>
+                    )}
+                    {!m.adultCard &&
+                      m.suggestions?.map((s) => (
+                        <button key={s} className="secondary" onClick={actions[s]}>
+                          {t.suggestion[s]}
+                        </button>
+                      ))}
+                    {sound && !m.error && (
+                      <button className="ghost" onClick={() => say(m.message)}>
+                        <Icon name="speaker" /> {t.readAloud}
+                      </button>
+                    )}
+                  </div>
                 )}
-                {!m.adultCard &&
-                  m.suggestions?.map((s) => (
-                    <button key={s} className="secondary" onClick={actions[s]}>
-                      {t.suggestion[s]}
-                    </button>
-                  ))}
+                {m.error && <small className="sources">{m.detail}</small>}
+                {m.from === 'buddy' && m.sources?.length > 0 && (
+                  <small className="sources">
+                    {t.sources}: {m.sources.join(', ')}
+                  </small>
+                )}
               </div>
-            )}
-            {m.from === 'buddy' && m.sources?.length > 0 && (
-              <small className="sources">
-                {t.sources}: {m.sources.join(', ')} · {m.mode}
-              </small>
-            )}
+            </li>
+          );
+        })}
+        {busy && (
+          <li className="msg msg-buddy typing">
+            <Mascot pose="listen" size="avatar" />
+            <div className="msg-body">{t.typing}</div>
           </li>
-        ))}
-        {busy && <li className="msg msg-buddy typing">{t.typing}</li>}
+        )}
       </ol>
+      <div ref={endRef} />
       <form className="composer" onSubmit={submit}>
         <label htmlFor="chat-input" className="visually-hidden">
           {t.tellMore}
@@ -374,7 +482,7 @@ function Chat({ t, lang, emotion, chips, settings, say, headingRef, go, onAdult,
         />
         {SpeechRec && (
           <button type="button" className="secondary" onClick={listen} aria-pressed={listening}>
-            🎤 {listening ? t.listening : t.speak}
+            {listening ? t.listening : t.speak}
           </button>
         )}
         <button type="submit" className="primary" data-testid="chat-send">
@@ -385,8 +493,8 @@ function Chat({ t, lang, emotion, chips, settings, say, headingRef, go, onAdult,
   );
 }
 
-// ---------- Calm ----------
-function Calm({ t, settings, headingRef, say }) {
+// ---------- 4. Calm ----------
+function Calm({ t, settings, headingRef, say, sound }) {
   const [running, setRunning] = useState(true);
   const [phase, setPhase] = useState('in');
   const [count, setCount] = useState(4);
@@ -407,44 +515,45 @@ function Calm({ t, settings, headingRef, say }) {
       <h1 id="h-calm" ref={headingRef} tabIndex={-1}>
         {t.calm}
       </h1>
+      <p className="lead">{t.breathHelp}</p>
       <div className="breath-wrap">
         <div
-          className={`breath ${phase} ${running ? 'run' : ''}`}
+          className={`breath ${phase} ${running && !settings.reduceMotion ? 'run' : ''}`}
           role="img"
           aria-label={`${label} ${count}`}
           data-testid="breath-circle"
         >
-          <span className="breath-text" aria-hidden="true">
-            {label}
-            <b>{count}</b>
-          </span>
+          <Mascot pose="calm" size="breath" />
         </div>
+        <p className="breath-text" aria-hidden="true">
+          {label} <b>{count}</b>
+        </p>
       </div>
       <p className="visually-hidden" aria-live="polite">
         {label}
       </p>
       <div className="row center">
         <button className="primary" onClick={() => setRunning((r) => !r)} aria-pressed={!running}>
-          {running ? `⏸ ${t.breathPause}` : `▶ ${t.breathStart}`}
+          {running ? t.breathPause : t.breathStart}
         </button>
-        <button className="ghost" onClick={() => say(label)}>
-          🔊 {t.readAloud}
-        </button>
+        {sound && (
+          <button className="ghost" onClick={() => say(label)}>
+            <Icon name="speaker" /> {t.readAloud}
+          </button>
+        )}
       </div>
       <h2>{t.quietTitle}</h2>
       <ul className="quiet">
         {t.quiet.map((q) => (
-          <li key={q}>
-            <span aria-hidden="true">🌿</span> {q}
-          </li>
+          <li key={q}>{q}</li>
         ))}
       </ul>
     </section>
   );
 }
 
-// ---------- Story ----------
-function Story({ t, lang, headingRef, say, emotion, hint }) {
+// ---------- 5. Social story practice ----------
+function Story({ t, lang, headingRef, say, sound, emotion, hint }) {
   const [scenario, setScenario] = useState(hint && STORY_IDS.includes(hint) ? hint : 'join-game');
   const [name, setName] = useState('');
   const [strategy, setStrategy] = useState('breathing');
@@ -454,14 +563,26 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
   const pageRef = useRef(null);
   const emo = EMOTIONS.find((e) => e.id === emotion);
 
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const make = async () => {
-    const s = await getStory({
-      scenario,
-      name,
-      strategy,
-      lang,
-      feelingLabel: emo ? emo[lang === 'ar' ? 'arN' : 'enN'] : undefined,
-    });
+    setLoading(true);
+    setError(null);
+    let s;
+    try {
+      s = await getStory({
+        scenario,
+        name,
+        strategy,
+        lang,
+        feelingLabel: emo ? emo[lang === 'ar' ? 'arN' : 'enN'] : undefined,
+      });
+    } catch (err) {
+      setError(err.message);
+      return;
+    } finally {
+      setLoading(false);
+    }
     setStory(s);
     setPage(0);
     setAnswer(null);
@@ -471,9 +592,12 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
   if (!story)
     return (
       <section aria-labelledby="h-story">
-        <h1 id="h-story" ref={headingRef} tabIndex={-1}>
-          {t.storyPick}
-        </h1>
+        <div className="screen-head">
+          <Mascot pose="read" size="sm" />
+          <h1 id="h-story" ref={headingRef} tabIndex={-1}>
+            {t.storyPick}
+          </h1>
+        </div>
         <div className="scenarios" role="radiogroup" aria-labelledby="h-story">
           {STORY_IDS.map((id) => (
             <button
@@ -484,9 +608,15 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
               onClick={() => setScenario(id)}
               data-testid={`scenario-${id}`}
             >
-              <span aria-hidden="true">{{ 'join-game': '⚽', 'loud-lunch': '🍽️', 'plans-change': '🗓️' }[id]}</span>
-              {t.scenarios[id]}
-              {scenario === id && <span aria-hidden="true"> ✓</span>}
+              <span aria-hidden="true" className="scenario-emoji">
+                {{ 'join-game': '⚽', 'loud-lunch': '🍽️', 'plans-change': '🗓️' }[id]}
+              </span>
+              <span>{t.scenarios[id]}</span>
+              {scenario === id && (
+                <span className="check inline" aria-hidden="true">
+                  <Icon name="check" />
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -506,9 +636,14 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
             </select>
           </label>
         </div>
-        <button className="primary" onClick={make} data-testid="make-story">
-          ✨ {t.makeStory}
+        <button className="primary wide" onClick={make} disabled={loading} aria-busy={loading} data-testid="make-story">
+          {loading ? t.storyLoading : t.makeStory}
         </button>
+        {error && (
+          <p className="notice" role="alert">
+            {t.storyError} <small>{error}</small>
+          </p>
+        )}
       </section>
     );
 
@@ -516,21 +651,31 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
   return (
     <section aria-labelledby="h-story2">
       <h1 id="h-story2" ref={headingRef} tabIndex={-1}>
-        📖 {story.title}
+        {story.title}
       </h1>
       {!last ? (
         <div className="story-page" ref={pageRef} tabIndex={-1} aria-live="polite" data-testid="story-page">
           <p className="page-count">
             {t.page} {page + 1} {t.of} {story.pages.length}
           </p>
+          <div className="progress" aria-hidden="true">
+            {story.pages.map((_, i) => (
+              <span key={i} className={i <= page ? 'done' : ''} />
+            ))}
+          </div>
           <p className="story-text">{story.pages[page]}</p>
-          <button className="ghost" onClick={() => say(story.pages[page])}>
-            🔊 {t.readAloud}
-          </button>
+          {sound && (
+            <button className="ghost" onClick={() => say(story.pages[page])}>
+              <Icon name="speaker" /> {t.readAloud}
+            </button>
+          )}
         </div>
       ) : (
         <div className="story-page" ref={pageRef} tabIndex={-1}>
-          <h2>{t.practice}</h2>
+          <div className="screen-head">
+            <Mascot pose="cheer" size="sm" />
+            <h2>{t.practice}</h2>
+          </div>
           <p className="story-text">{story.practice.q}</p>
           <div className="options">
             {story.practice.options.map((o, i) => (
@@ -552,7 +697,7 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
           )}
         </div>
       )}
-      <div className="row">
+      <div className="row split">
         <button className="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
           {t.prev}
         </button>
@@ -566,13 +711,16 @@ function Story({ t, lang, headingRef, say, emotion, hint }) {
   );
 }
 
-// ---------- Help ----------
-function Help({ t, headingRef, adultCard, say }) {
+// ---------- 6. Safety / trusted adult ----------
+function Help({ t, headingRef, adultCard, say, sound }) {
   return (
     <section aria-labelledby="h-help" className="help-screen">
-      <h1 id="h-help" ref={headingRef} tabIndex={-1}>
-        🤝 {t.helpTitle}
-      </h1>
+      <div className="help-hero">
+        <Mascot pose="gentle" size="md" alt={t.mascotGentle} />
+        <h1 id="h-help" ref={headingRef} tabIndex={-1}>
+          {t.helpTitle}
+        </h1>
+      </div>
       <p className="big">{t.helpBody}</p>
       <ul className="adults">
         {t.adults.map((a) => (
@@ -580,13 +728,77 @@ function Help({ t, headingRef, adultCard, say }) {
         ))}
       </ul>
       <div className="adult-card" role="region" aria-label={t.adultTitle} data-testid="adult-card">
-        <h2>{t.adultTitle}</h2>
+        <h2>
+          <Icon name="shield" /> {t.adultTitle}
+        </h2>
         <p>{adultCard || t.disclaimer}</p>
         <p className="emergency">{t.emergency}</p>
       </div>
-      <button className="ghost" onClick={() => say(t.helpBody)}>
-        🔊 {t.readAloud}
-      </button>
+      {sound && (
+        <button className="ghost" onClick={() => say(t.helpBody)}>
+          <Icon name="speaker" /> {t.readAloud}
+        </button>
+      )}
+    </section>
+  );
+}
+
+// ---------- 7. Settings ----------
+function Settings({ t, lang, headingRef, settings, setSettings, setLang }) {
+  const set = (k, v) => setSettings((s) => ({ ...s, [k]: v }));
+  const rows = [
+    { k: 'sound', hint: t.soundHint },
+    { k: 'autoRead', hint: t.autoReadHint, disabled: !settings.sound },
+    { k: 'reduceMotion', hint: t.reduceMotionHint },
+    { k: 'lowStim', hint: t.lowStimHint },
+    { k: 'bigText', hint: t.bigTextHint },
+  ];
+  return (
+    <section aria-labelledby="h-settings">
+      <h1 id="h-settings" ref={headingRef} tabIndex={-1}>
+        {t.settings}
+      </h1>
+      <ul className="settings-list">
+        {rows.map((r) => (
+          <li key={r.k}>
+            <label className={`switch-row ${r.disabled ? 'off' : ''}`}>
+              <span className="switch-text">
+                <span className="switch-label">{r.k === 'sound' ? t.sound : t[r.k]}</span>
+                <span className="switch-hint" id={`hint-${r.k}`}>
+                  {r.hint}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={settings[r.k] && !r.disabled}
+                disabled={r.disabled}
+                aria-describedby={`hint-${r.k}`}
+                onChange={(e) => set(r.k, e.target.checked)}
+                data-testid={`setting-${r.k}`}
+              />
+              <span className="switch-state" aria-hidden="true">
+                {settings[r.k] && !r.disabled ? (lang === 'ar' ? 'تشغيل' : 'On') : lang === 'ar' ? 'إيقاف' : 'Off'}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <h2 id="h-lang">{t.languageTitle}</h2>
+      <div className="segmented" role="radiogroup" aria-labelledby="h-lang">
+        {[
+          ['en', 'English'],
+          ['ar', 'العربية'],
+        ].map(([code, label]) => (
+          <button key={code} role="radio" aria-checked={lang === code} lang={code} className={lang === code ? 'on' : ''} onClick={() => setLang(code)}>
+            {lang === code && <Icon name="check" />} {label}
+          </button>
+        ))}
+      </div>
+      <h2>{t.about}</h2>
+      <p className="mode">{t.modeAi}</p>
+      <p className="fine">{t.disclaimer}</p>
+      <p className="fine">{t.demoNote}</p>
     </section>
   );
 }
