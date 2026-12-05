@@ -44,13 +44,19 @@ GEMINI_TIMEOUT = float(os.getenv("GEMINI_TIMEOUT", "60"))
 ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",") if o.strip()]
 
 if not GEMINI_API_KEY:
-    raise SystemExit(
-        "\n[Embrace] GEMINI_API_KEY is not set.\n"
-        "Copy mvp/backend/.env.example to mvp/backend/.env and paste your Gemini API key, then start again.\n"
+    print(
+        "[Embrace] Warning: GEMINI_API_KEY is not set in backend/.env. "
+        "Running with built-in calm & safety fallbacks until a key is added."
     )
 
 app = FastAPI(title="Embrace API", version="0.2.0")
-app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["POST", "GET"], allow_headers=["Content-Type"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ORIGINS,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$",
+    allow_methods=["POST", "GET"],
+    allow_headers=["Content-Type"],
+)
 
 
 # ---------- helpers ----------
@@ -113,6 +119,8 @@ class GeminiError(Exception):
 
 def call_gemini(contents: list, system: str, max_tokens: int = 1024, json_mode: bool = False, thinking: Optional[str] = None) -> str:
     """max_tokens covers the model's thinking as well as the answer, so keep it generous."""
+    if not GEMINI_API_KEY:
+        raise GeminiError("GEMINI_API_KEY is not set in backend/.env")
     thinking = GEMINI_THINKING if thinking is None else thinking
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
     config = {"temperature": 0.5, "maxOutputTokens": max_tokens}
@@ -192,7 +200,7 @@ class StoryIn(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "model": GEMINI_MODEL}
+    return {"ok": True, "ai_ready": bool(GEMINI_API_KEY), "model": GEMINI_MODEL}
 
 
 @app.post("/api/respond")
@@ -226,6 +234,17 @@ def respond(inp: RespondIn):
     else:
         contents.append({"role": "user", "parts": [{"text": latest}]})
 
+    if not GEMINI_API_KEY:
+        tip = hits[0]["tip"][lang] if hits else ("Every feeling is okay. Would you like to breathe together?" if lang == "en" else "كل شعور مسموح به. هل تريد أن نتنفس معًا؟")
+        prefix = "I hear you. " if lang == "en" else "أنا أسمعك. "
+        return {
+            "mode": "kb-fallback",
+            "safety": safety,
+            "message": guard(prefix + tip),
+            "suggestions": ["calm", "story", "talk"],
+            "sources": [h["id"] for h in hits],
+        }
+
     try:
         text = call_gemini(contents, system)
     except GeminiError as e:
@@ -257,6 +276,44 @@ def story(inp: StoryIn):
     )
     prompt = (f"Scenario: {SCENARIOS.get(inp.scenario, inp.scenario)}. Character name: {inp.name or 'Sam'}. "
               f"Feeling: {inp.feelingLabel or 'nervous'}. Preferred calming strategy: {inp.strategy}.")
+    if not GEMINI_API_KEY:
+        who = inp.name or ("Sam" if inp.lang != "ar" else "سامي")
+        if inp.lang == "ar":
+            return {
+                "mode": "kb-fallback",
+                "title": f"قصة {who}",
+                "pages": [
+                    f"يرى {who} موقفًا جديدًا اليوم.",
+                    f"يشعر {who} ببعض التوتر في جسده.",
+                    f"يتذكر {who} خطته الهادئة: {inp.strategy}.",
+                    f"يتنفس {who} ببطء ويشعر بأمان أكبر.",
+                ],
+                "practice": {
+                    "q": f"ماذا يمكن أن يفعل {who}؟",
+                    "options": [
+                        {"text": "أتنفس بهدوء وأطلب المساعدة بلطف", "good": True, "fb": "رائع! هذا يساعد كثيرًا."},
+                        {"text": "أصرخ وأغادر فورًا", "good": False, "fb": "يمكننا أن نجرب خطة هادئة أولًا."},
+                    ],
+                },
+            }
+        return {
+            "mode": "kb-fallback",
+            "title": f"{who}'s calm story",
+            "pages": [
+                f"{who} notices a tricky moment today.",
+                f"{who} feels big feelings inside.",
+                f"{who} remembers a calm plan: {inp.strategy}.",
+                f"{who} takes a slow breath and feels ready.",
+            ],
+            "practice": {
+                "q": f"What can {who} try next?",
+                "options": [
+                    {"text": "Use my calm plan and ask kindly", "good": True, "fb": "Great choice!"},
+                    {"text": "Keep it all inside", "good": False, "fb": "It helps to use a calm plan or ask."},
+                ],
+            },
+        }
+
     try:
         raw = call_gemini([{"role": "user", "parts": [{"text": prompt}]}], system, max_tokens=2048, json_mode=True)
         data = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])

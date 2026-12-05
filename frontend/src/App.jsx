@@ -32,6 +32,55 @@ const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+const haptic = (reduceMotion, ms = 12) => {
+  try {
+    if (!reduceMotion && typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    /* haptics are optional */
+  }
+};
+
+function playChime(phase) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = phase === 'in' ? 528 : 396;
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.55);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+    setTimeout(() => ctx.close?.().catch(() => {}), 700);
+  } catch {
+    /* Web Audio is optional */
+  }
+}
+
+const DEFAULT_SETTINGS = {
+  sound: true,
+  autoRead: false,
+  reduceMotion: prefersReducedMotion(),
+  lowStim: false,
+  bigText: false,
+};
+
+function loadSaved(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // Simple line icons (decorative; every button also has a text label).
 const Icon = ({ name }) => {
   const d = {
@@ -54,15 +103,15 @@ const Icon = ({ name }) => {
 };
 
 export default function App() {
-  const [lang, setLang] = useState('en');
-  const [screen, setScreen] = useState('home');
-  const [settings, setSettings] = useState({
-    sound: true,
-    autoRead: false,
-    reduceMotion: prefersReducedMotion(),
-    lowStim: false,
-    bigText: false,
+  const [lang, setLang] = useState(() => {
+    const saved = loadSaved('embrace-lang-v1', 'en');
+    return saved === 'ar' ? 'ar' : 'en';
   });
+  const [screen, setScreen] = useState('home');
+  const [settings, setSettings] = useState(() => ({
+    ...DEFAULT_SETTINGS,
+    ...loadSaved('embrace-settings-v1', {}),
+  }));
   const [emotion, setEmotion] = useState(null);
   const [chips, setChips] = useState([]);
   const [adultCard, setAdultCard] = useState(null);
@@ -75,7 +124,20 @@ export default function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
     document.title = rtl ? 'Embrace — رفيقك الهادئ' : 'Embrace — your calm companion';
+    try {
+      localStorage.setItem('embrace-lang-v1', JSON.stringify(lang));
+    } catch {
+      /* ignore */
+    }
   }, [lang, rtl]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('embrace-settings-v1', JSON.stringify(settings));
+    } catch {
+      /* ignore */
+    }
+  }, [settings]);
 
   // Move focus to the new screen heading for keyboard and screen-reader users.
   useEffect(() => {
@@ -105,7 +167,7 @@ export default function App() {
     .filter(Boolean)
     .join(' ');
 
-  const common = { t, lang, headingRef, say, sound: settings.sound };
+  const common = { t, lang, headingRef, say, sound: settings.sound, reduceMotion: settings.reduceMotion };
   const screens = {
     home: <Welcome {...common} go={go} />,
     feelings: (
@@ -227,7 +289,7 @@ export default function App() {
 }
 
 // ---------- 1. Welcome ----------
-function Welcome({ t, go, headingRef, say, sound }) {
+function Welcome({ t, go, headingRef, say, sound, reduceMotion }) {
   const [promptIdx, setPromptIdx] = useState(-1);
   const [greeted, setGreeted] = useState(false);
 
@@ -235,6 +297,7 @@ function Welcome({ t, go, headingRef, say, sound }) {
     const nextIdx = (promptIdx + 1) % t.mascotPrompts.length;
     setPromptIdx(nextIdx);
     setGreeted(true);
+    haptic(reduceMotion, 14);
     if (sound) say(t.mascotPrompts[nextIdx]);
   };
 
@@ -282,6 +345,17 @@ function Welcome({ t, go, headingRef, say, sound }) {
         <span className="tile-title">{t.feel}</span>
         <span className="tile-sub">{t.feelSub}</span>
       </button>
+      <div className="routine-strip" aria-label={t.routineTitle}>
+        <button className="routine-step" onClick={() => go('feelings')}>
+          <span className="routine-badge">1</span>
+          <span>{t.routineFirst}</span>
+        </button>
+        <span className="routine-arrow" aria-hidden="true">→</span>
+        <button className="routine-step" onClick={() => go('calm')}>
+          <span className="routine-badge">2</span>
+          <span>{t.routineThen}</span>
+        </button>
+      </div>
       <div className="tiles">
         {tiles.map((x) => (
           <button key={x.id} className={`tile ${x.tone}`} onClick={() => go(x.id)} data-testid={`tile-${x.id}`}>
@@ -301,10 +375,13 @@ function Welcome({ t, go, headingRef, say, sound }) {
 }
 
 // ---------- 2. Feelings ----------
-function Feelings({ t, lang, onDone, headingRef }) {
+function Feelings({ t, lang, onDone, headingRef, reduceMotion }) {
   const [sel, setSel] = useState(null);
   const [chips, setChips] = useState([]);
-  const toggle = (id) => setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const toggle = (id) => {
+    haptic(reduceMotion, 10);
+    setChips((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  };
   const buddyPose = sel === 'happy' || sel === 'calm' ? 'happy' : sel ? 'gentle' : 'listen';
   return (
     <section aria-labelledby="h-feel">
@@ -321,7 +398,10 @@ function Feelings({ t, lang, onDone, headingRef }) {
             role="radio"
             aria-checked={sel === e.id}
             className={`emotion ${sel === e.id ? 'selected' : ''}`}
-            onClick={() => setSel(e.id)}
+            onClick={() => {
+              haptic(reduceMotion, 14);
+              setSel(e.id);
+            }}
             data-testid={`emotion-${e.id}`}
           >
             <EmotionShape id={e.id} color={`var(--emo-${e.id})`} size={92} />
@@ -499,12 +579,29 @@ function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, o
         })}
         {busy && (
           <li className="msg msg-buddy typing">
-            <Mascot pose="listen" size="avatar" floating />
+            <Mascot pose="listen" size="avatar" floating speaking />
             <div className="msg-body">{t.typing}</div>
           </li>
         )}
       </ol>
       <div ref={endRef} />
+      <div className="quick-replies" aria-label={t.suggestion.talk}>
+        {t.quickReplies.map((q) => (
+          <button
+            key={q.id}
+            type="button"
+            className="chip quick-chip"
+            disabled={busy}
+            onClick={() => {
+              haptic(settings.reduceMotion, 10);
+              ask({ text: q.text, chips: [] }, q.label);
+            }}
+            data-testid={`quick-${q.id}`}
+          >
+            <span aria-hidden="true">{q.emoji}</span> {q.label}
+          </button>
+        ))}
+      </div>
       <form className="composer" onSubmit={submit}>
         <label htmlFor="chat-input" className="visually-hidden">
           {t.tellMore}
@@ -518,8 +615,13 @@ function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, o
           data-testid="chat-input"
         />
         {SpeechRec && (
-          <button type="button" className="secondary" onClick={listen} aria-pressed={listening}>
-            {listening ? t.listening : t.speak}
+          <button
+            type="button"
+            className={`secondary mic-btn ${listening ? 'listening' : ''}`}
+            onClick={listen}
+            aria-pressed={listening}
+          >
+            <span aria-hidden="true">🎙️</span> {listening ? t.listening : t.speak}
           </button>
         )}
         <button type="submit" className="primary" data-testid="chat-send">
@@ -533,19 +635,36 @@ function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, o
 // ---------- 4. Calm ----------
 function Calm({ t, settings, headingRef, say, sound }) {
   const [running, setRunning] = useState(true);
+  const [pace, setPace] = useState(4);
   const [phase, setPhase] = useState('in');
   const [count, setCount] = useState(4);
+  const [doneQuiet, setDoneQuiet] = useState([]);
+
+  useEffect(() => {
+    setCount(pace);
+  }, [pace]);
+
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => {
       setCount((c) => {
         if (c > 1) return c - 1;
-        setPhase((p) => (p === 'in' ? 'out' : 'in'));
-        return 4;
+        setPhase((p) => {
+          const next = p === 'in' ? 'out' : 'in';
+          if (sound) playChime(next);
+          return next;
+        });
+        return pace;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [running]);
+  }, [running, pace, sound]);
+
+  const toggleQuiet = (q) => {
+    haptic(settings.reduceMotion, 12);
+    setDoneQuiet((list) => (list.includes(q) ? list.filter((x) => x !== q) : [...list, q]));
+  };
+
   const label = phase === 'in' ? t.breatheIn : t.breatheOut;
   return (
     <section aria-labelledby="h-calm" className="calm-screen">
@@ -553,9 +672,28 @@ function Calm({ t, settings, headingRef, say, sound }) {
         {t.calm}
       </h1>
       <p className="lead">{t.breathHelp}</p>
+      <div className="pace-row" role="group" aria-label={t.breathPace}>
+        <span className="pace-label">{t.breathPace}:</span>
+        {[3, 4, 5].map((sec) => (
+          <button
+            key={sec}
+            type="button"
+            className={`pill pace-btn ${pace === sec ? 'on' : ''}`}
+            aria-pressed={pace === sec}
+            onClick={() => {
+              haptic(settings.reduceMotion, 10);
+              setPace(sec);
+            }}
+          >
+            {sec}
+            {t.secondsUnit}
+          </button>
+        ))}
+      </div>
       <div className="breath-wrap">
         <div
           className={`breath ${phase} ${running && !settings.reduceMotion ? 'run' : ''}`}
+          style={{ '--breath-dur': `${pace}s` }}
           role="img"
           aria-label={`${label} ${count}`}
           data-testid="breath-circle"
@@ -581,9 +719,25 @@ function Calm({ t, settings, headingRef, say, sound }) {
       </div>
       <h2>{t.quietTitle}</h2>
       <ul className="quiet">
-        {t.quiet.map((q) => (
-          <li key={q}>{q}</li>
-        ))}
+        {t.quiet.map((q) => {
+          const done = doneQuiet.includes(q);
+          return (
+            <li key={q}>
+              <button
+                type="button"
+                className={`quiet-item ${done ? 'done' : ''}`}
+                aria-pressed={done}
+                onClick={() => toggleQuiet(q)}
+              >
+                <span className="quiet-check" aria-hidden="true">
+                  {done ? <Icon name="check" /> : null}
+                </span>
+                <span className="quiet-label">{q}</span>
+                {done && <span className="quiet-badge">{t.quietDone}</span>}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

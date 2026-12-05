@@ -13,6 +13,7 @@ export default function Mascot({
   className = '',
   floating = false,
   interactive = false,
+  speaking = false,
   onInteract,
   interactLabel,
 }) {
@@ -55,6 +56,7 @@ export default function Mascot({
     `mascot-${size}`,
     floating && 'mascot-float',
     interactive && 'mascot-interactive',
+    speaking && 'mascot-speaking',
     popping && 'mascot-pop',
     className,
   ]

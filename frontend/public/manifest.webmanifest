@@ -1,0 +1,17 @@
+{
+  "name": "Embrace — Calm Companion",
+  "short_name": "Embrace",
+  "description": "AI-powered emotional support companion for autistic children.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F2",
+  "theme_color": "#1F6F6A",
+  "icons": [
+    {
+      "src": "/mascot/hello.png",
+      "sizes": "300x322",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
