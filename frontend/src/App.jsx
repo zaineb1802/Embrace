@@ -568,11 +568,6 @@ function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, o
                   </div>
                 )}
                 {m.error && <small className="sources">{m.detail}</small>}
-                {m.from === 'buddy' && m.sources?.length > 0 && (
-                  <small className="sources">
-                    {t.sources}: {m.sources.join(', ')}
-                  </small>
-                )}
               </div>
             </li>
           );

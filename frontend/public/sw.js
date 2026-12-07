@@ -1,4 +1,4 @@
-const CACHE = 'embrace-shell-v1';
+const CACHE = 'embrace-shell-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/mascot/hello.png', '/mascot/happy.png', '/mascot/calm.png'];
 
 self.addEventListener('install', (e) => {

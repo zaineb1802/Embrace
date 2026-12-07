@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 // Embrace companion. Poses are cropped from the supplied character sheet
-// ("3D shape.jpg") into public/mascot/*.png (300px wide, about 10 KB each).
+// ("3D shape removed background.png"), upscaled 4x with Real-ESRGAN (anime model)
+// and resized to public/mascot/*.png: 600x642 transparent PNGs, about 250 KB each.
 const BASE = import.meta.env.BASE_URL;
 
 export const POSES = ['hello', 'happy', 'cheer', 'calm', 'listen', 'gentle', 'read'];
