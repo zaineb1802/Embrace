@@ -1,0 +1,479 @@
+{
+ "_meta": {
+  "description": "Curated, non-clinical support knowledge for Embrace RAG. Seeded into kb_documents by scripts/seed.py.",
+  "review_status": "Team-written draft. Must be reviewed by autism specialists, educators and caregivers before a real pilot. Arabic needs native-speaker review.",
+  "rules": "General coping ideas only. No diagnosis, medication, therapy or medical instructions."
+ },
+ "documents": [
+  {
+   "id": "kb-breathing",
+   "tags": [
+    "overwhelmed",
+    "angry",
+    "scared",
+    "worried"
+   ],
+   "keywords": [
+    "breathe",
+    "panic",
+    "fast",
+    "heart",
+    "تنفس",
+    "قلبي"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Slow breathing",
+    "ar": "التنفس البطيء"
+   },
+   "content": {
+    "en": "Slow breathing can help your body feel calmer. Breathe in while I count to 4, then breathe out slowly.",
+    "ar": "التنفس ببطء يساعد جسمك على الهدوء. خذ نفسًا وأنا أعدّ إلى ٤، ثم أخرجه ببطء."
+   }
+  },
+  {
+   "id": "kb-sensory-quiet",
+   "tags": [
+    "overwhelmed"
+   ],
+   "keywords": [
+    "loud",
+    "noise",
+    "noisy",
+    "bright",
+    "crowd",
+    "too much",
+    "صوت",
+    "ضجيج",
+    "مزعج",
+    "زحمة"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Too loud or too bright",
+    "ar": "مزعج أو مضيء جدًا"
+   },
+   "content": {
+    "en": "When things feel too loud or too bright, it is okay to find a quieter spot, cover your ears, or ask an adult for a break.",
+    "ar": "عندما يكون المكان مزعجًا أو مضيئًا جدًا، لا بأس أن تذهب إلى مكان أهدأ، أو تغطي أذنيك، أو تطلب استراحة من شخص كبير."
+   }
+  },
+  {
+   "id": "kb-name-feeling",
+   "tags": [
+    "confused",
+    "sad",
+    "angry",
+    "worried",
+    "scared"
+   ],
+   "keywords": [
+    "don't know",
+    "dont know",
+    "confused",
+    "weird",
+    "لا أعرف",
+    "محتار"
+   ],
+   "action": "talk",
+   "title": {
+    "en": "Naming feelings",
+    "ar": "تسمية المشاعر"
+   },
+   "content": {
+    "en": "Feelings can be hard to name. You can point to a color or a face. Every feeling is allowed.",
+    "ar": "قد يكون من الصعب تسمية المشاعر. يمكنك أن تختار لونًا أو وجهًا. كل المشاعر مسموحة."
+   }
+  },
+  {
+   "id": "kb-left-out",
+   "tags": [
+    "lonely",
+    "sad"
+   ],
+   "keywords": [
+    "alone",
+    "left out",
+    "nobody",
+    "no friends",
+    "play",
+    "game",
+    "وحيد",
+    "لوحدي",
+    "لا أحد",
+    "يلعب",
+    "لعبة"
+   ],
+   "action": "story:join-game",
+   "title": {
+    "en": "Feeling left out",
+    "ar": "الشعور بالاستبعاد"
+   },
+   "content": {
+    "en": "Wanting to play with others is a good feeling. We can practice a simple way to ask to join a game.",
+    "ar": "أن ترغب في اللعب مع الآخرين شعور جميل. يمكننا أن نتدرب على طريقة بسيطة لطلب المشاركة في اللعب."
+   }
+  },
+  {
+   "id": "kb-change",
+   "tags": [
+    "worried",
+    "scared",
+    "confused"
+   ],
+   "keywords": [
+    "change",
+    "different",
+    "new",
+    "plan",
+    "تغيير",
+    "جديد",
+    "خطة"
+   ],
+   "action": "story:plans-change",
+   "title": {
+    "en": "When plans change",
+    "ar": "عندما تتغير الخطط"
+   },
+   "content": {
+    "en": "Changes can feel scary. It can help to know what will happen next. A short story can help you get ready.",
+    "ar": "التغيير قد يكون مخيفًا. يساعدك أن تعرف ماذا سيحدث بعد ذلك. قصة قصيرة يمكن أن تساعدك على الاستعداد."
+   }
+  },
+  {
+   "id": "kb-angry-safe",
+   "tags": [
+    "angry"
+   ],
+   "keywords": [
+    "angry",
+    "mad",
+    "hate",
+    "unfair",
+    "غاضب",
+    "زعلان",
+    "ظلم"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Safe ways to let anger out",
+    "ar": "طرق آمنة للتعامل مع الغضب"
+   },
+   "content": {
+    "en": "Anger is a strong feeling. You can squeeze your hands, push against a wall, or take a break until it gets smaller.",
+    "ar": "الغضب شعور قوي. يمكنك أن تضغط على يديك، أو تدفع الحائط، أو تأخذ استراحة حتى يصغر الشعور."
+   }
+  },
+  {
+   "id": "kb-happy-share",
+   "tags": [
+    "happy",
+    "calm"
+   ],
+   "keywords": [
+    "happy",
+    "fun",
+    "good",
+    "great",
+    "سعيد",
+    "فرحان",
+    "جميل"
+   ],
+   "action": "talk",
+   "title": {
+    "en": "Noticing good moments",
+    "ar": "ملاحظة اللحظات الجميلة"
+   },
+   "content": {
+    "en": "That is lovely. Noticing good moments helps you remember what makes you feel good.",
+    "ar": "هذا رائع. ملاحظة اللحظات الجميلة تساعدك على تذكّر ما يجعلك تشعر بالراحة."
+   }
+  },
+  {
+   "id": "kb-trusted-adult",
+   "tags": [
+    "scared",
+    "sad",
+    "lonely"
+   ],
+   "keywords": [
+    "mean",
+    "unkind",
+    "bully",
+    "hit",
+    "hurt",
+    "push",
+    "tease",
+    "laugh at",
+    "ضرب",
+    "يتنمر",
+    "تنمر",
+    "يضحكون",
+    "آذاني"
+   ],
+   "action": "help",
+   "title": {
+    "en": "Telling a trusted adult",
+    "ar": "إخبار شخص كبير تثق به"
+   },
+   "content": {
+    "en": "If someone is unkind or hurts you, it is not your fault. A trusted adult like a parent or teacher can help.",
+    "ar": "إذا كان أحد غير لطيف معك أو آذاك، فهذا ليس خطأك. يمكن لشخص كبير تثق به مثل أمك أو أبيك أو معلمك أن يساعدك."
+   }
+  },
+  {
+   "id": "kb-masking-rest",
+   "tags": [
+    "sad",
+    "overwhelmed",
+    "lonely"
+   ],
+   "keywords": [
+    "tired",
+    "pretend",
+    "fit in",
+    "different",
+    "متعب",
+    "تعبان",
+    "مختلف"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Resting and being yourself",
+    "ar": "الراحة وأن تكون على طبيعتك"
+   },
+   "content": {
+    "en": "Trying hard all day can make you tired. It is okay to rest and be yourself.",
+    "ar": "المحاولة طوال اليوم قد تجعلك متعبًا. لا بأس أن ترتاح وأن تكون على طبيعتك."
+   }
+  },
+  {
+   "id": "kb-headphones",
+   "tags": [
+    "overwhelmed",
+    "worried"
+   ],
+   "keywords": [
+    "headphones",
+    "earmuffs",
+    "ears",
+    "noise",
+    "سماعات",
+    "اذني"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Headphones and ear defenders",
+    "ar": "السماعات وواقيات الأذن"
+   },
+   "content": {
+    "en": "If noise feels too big, headphones or ear defenders can make sounds softer. You can ask an adult to keep them close.",
+    "ar": "إذا كانت الأصوات قوية جدًا، يمكن للسماعات أو واقيات الأذن أن تجعلها أهدأ. يمكنك أن تطلب من شخص كبير أن يبقيها قريبة منك."
+   }
+  },
+  {
+   "id": "kb-deep-pressure",
+   "tags": [
+    "overwhelmed",
+    "angry",
+    "worried"
+   ],
+   "keywords": [
+    "squeeze",
+    "hug",
+    "pressure",
+    "blanket",
+    "ضغط",
+    "حضن",
+    "بطانية"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Squeeze and pressure",
+    "ar": "الضغط والعصر"
+   },
+   "content": {
+    "en": "Some people feel calmer with gentle pressure, like squeezing a pillow or wrapping in a blanket.",
+    "ar": "بعض الناس يشعرون بهدوء أكبر مع ضغط لطيف، مثل عصر وسادة أو الالتفاف ببطانية."
+   }
+  },
+  {
+   "id": "kb-five-things",
+   "tags": [
+    "worried",
+    "scared",
+    "overwhelmed"
+   ],
+   "keywords": [
+    "notice",
+    "look",
+    "see",
+    "grounding",
+    "انظر",
+    "ارى"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Notice five things",
+    "ar": "لاحظ خمسة أشياء"
+   },
+   "content": {
+    "en": "You can look around and name 5 things you can see. This can help your mind slow down.",
+    "ar": "يمكنك أن تنظر حولك وتسمي ٥ أشياء تراها. هذا يساعد عقلك على أن يهدأ."
+   }
+  },
+  {
+   "id": "kb-visual-schedule",
+   "tags": [
+    "worried",
+    "confused"
+   ],
+   "keywords": [
+    "next",
+    "schedule",
+    "what happens",
+    "routine",
+    "بعدين",
+    "جدول",
+    "روتين"
+   ],
+   "action": "story:plans-change",
+   "title": {
+    "en": "Knowing what comes next",
+    "ar": "معرفة ما سيحدث بعد ذلك"
+   },
+   "content": {
+    "en": "A picture schedule can show what happens first, next and last. You can ask an adult to make one with you.",
+    "ar": "جدول بالصور يمكن أن يوضح ماذا يحدث أولًا ثم بعد ذلك ثم في النهاية. يمكنك أن تطلب من شخص كبير أن يصنعه معك."
+   }
+  },
+  {
+   "id": "kb-ask-break",
+   "tags": [
+    "overwhelmed",
+    "angry",
+    "sad"
+   ],
+   "keywords": [
+    "break",
+    "stop",
+    "rest",
+    "استراحه",
+    "توقف"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Asking for a break",
+    "ar": "طلب استراحة"
+   },
+   "content": {
+    "en": "It is okay to ask for a break. You can say: 'I need a break, please.' or show a break card.",
+    "ar": "لا بأس أن تطلب استراحة. يمكنك أن تقول: «أحتاج استراحة من فضلك» أو تُظهر بطاقة الاستراحة."
+   }
+  },
+  {
+   "id": "kb-join-words",
+   "tags": [
+    "lonely",
+    "worried"
+   ],
+   "keywords": [
+    "join",
+    "friend",
+    "play with",
+    "together",
+    "اصدقاء",
+    "صديق",
+    "العب معهم"
+   ],
+   "action": "story:join-game",
+   "title": {
+    "en": "Words to join a game",
+    "ar": "كلمات للانضمام إلى اللعب"
+   },
+   "content": {
+    "en": "You can walk up, wait for a pause and ask: 'Can I play too?' If they say no, you can find another game or an adult.",
+    "ar": "يمكنك أن تقترب، وتنتظر لحظة توقف، ثم تسأل: «هل يمكنني أن ألعب معكم؟» وإذا قالوا لا، يمكنك أن تجد لعبة أخرى أو شخصًا كبيرًا."
+   }
+  },
+  {
+   "id": "kb-sleep-worry",
+   "tags": [
+    "worried",
+    "scared"
+   ],
+   "keywords": [
+    "sleep",
+    "night",
+    "dark",
+    "bed",
+    "نوم",
+    "الليل",
+    "الظلام",
+    "سرير"
+   ],
+   "action": "calm",
+   "title": {
+    "en": "Worries at bedtime",
+    "ar": "القلق وقت النوم"
+   },
+   "content": {
+    "en": "At night, worries can feel bigger. A small light, a soft toy or slow breathing can help. You can tell an adult about the worry.",
+    "ar": "في الليل قد يبدو القلق أكبر. ضوء صغير أو لعبة ناعمة أو تنفس بطيء قد يساعد. يمكنك أن تخبر شخصًا كبيرًا عن قلقك."
+   }
+  },
+  {
+   "id": "kb-mistake-ok",
+   "tags": [
+    "sad",
+    "angry",
+    "worried"
+   ],
+   "keywords": [
+    "mistake",
+    "wrong",
+    "fail",
+    "test",
+    "خطأ",
+    "غلط",
+    "امتحان"
+   ],
+   "action": "talk",
+   "title": {
+    "en": "Mistakes are okay",
+    "ar": "لا بأس بالأخطاء"
+   },
+   "content": {
+    "en": "Everyone makes mistakes. Mistakes help us learn. You can try again when you feel ready.",
+    "ar": "كل الناس يخطئون. الأخطاء تساعدنا على التعلم. يمكنك أن تحاول مرة أخرى عندما تكون مستعدًا."
+   }
+  },
+  {
+   "id": "kb-special-interest",
+   "tags": [
+    "happy",
+    "calm",
+    "sad"
+   ],
+   "keywords": [
+    "favorite",
+    "favourite",
+    "like",
+    "love",
+    "dinosaur",
+    "trains",
+    "احب",
+    "المفضل"
+   ],
+   "action": "talk",
+   "title": {
+    "en": "Favourite things",
+    "ar": "الأشياء المفضلة"
+   },
+   "content": {
+    "en": "Thinking or talking about a favourite thing can help you feel good. What is something you really like?",
+    "ar": "التفكير أو الحديث عن شيء تحبه قد يساعدك على الشعور بالراحة. ما الشيء الذي تحبه كثيرًا؟"
+   }
+  }
+ ]
+}

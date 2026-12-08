@@ -1,0 +1,36 @@
+# One-command local backend:  docker compose up --build
+# API: http://localhost:8000  (docs at /docs when APP_ENV != production)
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: embrace
+      POSTGRES_USER: embrace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-embrace-local-only}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U embrace -d embrace"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Not published to the host by default; uncomment for local inspection.
+    # ports: ["5432:5432"]
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://embrace:${POSTGRES_PASSWORD:-embrace-local-only}@db:5432/embrace
+      APP_ENV: ${APP_ENV:-development}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

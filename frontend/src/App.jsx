@@ -555,7 +555,8 @@ function Chat({ t, lang, emotion, chips, settings, say, sound, headingRef, go, o
                       </button>
                     )}
                     {!m.adultCard &&
-                      m.suggestions?.map((s) => (
+                      // TEMP (demo recording): hide Breathe / Tell me more / Practice a story buttons
+                      m.suggestions?.filter((s) => !['calm', 'talk', 'story'].includes(s)).map((s) => (
                         <button key={s} className="secondary" onClick={actions[s]}>
                           {t.suggestion[s]}
                         </button>

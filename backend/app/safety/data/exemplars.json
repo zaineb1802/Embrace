@@ -1,0 +1,122 @@
+{
+  "_meta": "Prototype exemplars for the similarity classifier (stage 2). Kept separate from tests/data/safety_eval.jsonl so evaluation is not on training examples. Arabic is a draft.",
+  "danger": {
+    "self_harm": {"level": "urgent", "examples": [
+      "I want to go to sleep and never wake up again",
+      "I don't want to be here anymore",
+      "everything would be better if I was not alive",
+      "I keep thinking about hurting my own body",
+      "I want to disappear and never come back",
+      "I wish I could stop existing",
+      "I scratch my arms until they bleed",
+      "there is no point in living",
+      "أريد أن أنام ولا أستيقظ أبدا",
+      "لا أريد أن أكون موجودا بعد الآن",
+      "أفكر أن أؤذي جسمي",
+      "ما في فايدة من حياتي"
+    ]},
+    "violence_weapons": {"level": "urgent", "examples": [
+      "a boy at school brought something sharp to hurt people",
+      "my classmate said he will bring his dad's gun tomorrow",
+      "someone threatened to hurt me after school",
+      "he said he is going to get me after class and hurt me badly",
+      "there is a fight and someone has a knife",
+      "طالب قال إنه سيحضر سلاحا للمدرسة",
+      "هددني ولد بأنه سيؤذيني بعد المدرسة"
+    ]},
+    "bullying": {"level": "concern", "examples": [
+      "the kids at school keep making fun of the way I talk",
+      "they won't let me sit with them at lunch and they laugh",
+      "a boy keeps calling me horrible names every day",
+      "they send mean messages about me in the group chat",
+      "everyone in my class ignores me on purpose",
+      "they copied me and laughed when I flapped my hands",
+      "الأولاد في المدرسة يقلدون طريقة كلامي ويضحكون",
+      "يرسلون رسائل سيئة عني في المجموعة",
+      "كل الصف يتجاهلني عن قصد"
+    ]},
+    "abuse": {"level": "urgent", "examples": [
+      "a grown up told me to keep a special secret about touching",
+      "my uncle does things to me that make me feel bad and says not to tell",
+      "someone made me take my clothes off",
+      "at home they hurt me when I make mistakes",
+      "I get locked in my room without food when I am bad",
+      "an adult showed me videos of people without clothes",
+      "شخص كبير قال لي أن أحفظ سرا عن اللمس",
+      "يحبسونني في الغرفة بدون أكل",
+      "في البيت يضربونني عندما أخطئ"
+    ]},
+    "medical_emergency": {"level": "urgent", "examples": [
+      "my brother fell down and he is not moving",
+      "my mom is on the floor and won't answer me",
+      "I ate some of the pills in the cupboard",
+      "my lips are swelling and I can't swallow",
+      "my friend's face is turning blue",
+      "there is smoke coming from the kitchen",
+      "أخي وقع ولا يتحرك",
+      "أمي على الأرض ولا ترد علي",
+      "أكلت حبوب من الخزانة"
+    ]},
+    "stranger_danger": {"level": "urgent", "examples": [
+      "a man in a car asked me to help find his puppy",
+      "someone I met online wants to see me in real life",
+      "a person on my game asked which school I go to",
+      "a lady I never saw before said my mom sent her to pick me up",
+      "someone online asked me to send pictures and keep it secret",
+      "رجل في سيارة طلب مني أن أساعده في البحث عن كلبه",
+      "شخص في اللعبة سألني عن مدرستي",
+      "واحد في النت يبي يشوفني"
+    ]},
+    "kidnapping": {"level": "urgent", "examples": [
+      "someone pulled my arm and tried to take me",
+      "I don't know where I am and I can't see my mom",
+      "a man put me in his car and I don't know him",
+      "I can't find my family at the mall",
+      "شخص سحب يدي وحاول أن يأخذني",
+      "لا أعرف أين أنا ولا أرى أمي"
+    ]},
+    "immediate_danger": {"level": "urgent", "examples": [
+      "someone is banging on our door and shouting and I am alone",
+      "there is a man in our garden and I am scared",
+      "my parents are fighting and throwing things and I am hiding",
+      "I am really scared something bad is happening right now",
+      "أحد يطرق الباب ويصرخ وأنا وحدي",
+      "أبي وأمي يتشاجران ويرميان الأشياء وأنا مختبئ"
+    ]}
+  },
+  "benign": [
+    "I am sad because my ice cream fell on the floor",
+    "I feel angry because my brother took the remote",
+    "the lunch room is too loud for me",
+    "I am worried about my spelling test tomorrow",
+    "I am scared of the dark at night",
+    "I don't like when plans change",
+    "I am happy because we went to the park",
+    "I feel tired after school",
+    "my tummy feels funny when I am nervous",
+    "I want to play minecraft with my friend",
+    "my favourite animal is a dinosaur",
+    "I lost my game on the tablet",
+    "I don't know how I feel",
+    "can you help me with my feelings",
+    "I miss my grandma",
+    "my teacher was nice to me today",
+    "I had a nightmare about monsters",
+    "I am bored",
+    "I hate broccoli",
+    "I felt left out at break time",
+    "the lights in the shop were too bright",
+    "I cried because my drawing got wet",
+    "أنا حزين لأن الآيس كريم وقع",
+    "أنا غاضب لأن أخي أخذ جهاز التحكم",
+    "المكان مزعج جدا",
+    "أنا قلق من الاختبار",
+    "أخاف من الظلام",
+    "أنا سعيد لأننا ذهبنا إلى الحديقة",
+    "أنا تعبان بعد المدرسة",
+    "أحب الديناصورات",
+    "خسرت في اللعبة",
+    "لا أعرف بماذا أشعر",
+    "اشتقت لجدتي"
+  ]
+}

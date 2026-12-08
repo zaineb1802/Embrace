@@ -23,3 +23,11 @@ playwright-report/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local databases and generated eval output from LLM runs
+*.db
+backend/embrace.db
+
+# Server log files (LOG_FILE)
+logs/
+*.log
